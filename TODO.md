@@ -10,6 +10,8 @@ here is about the hosted site.
 
 Raised from outside: someone on pytest#3261 asked how `pytest_runtest_makereport`
 behaves when setup fails and the call phase never runs. The baseline trace
+(`data/traces/9.2.0/baseline.json`, drawn on
+[its page](https://zy1o.github.io/pytest-hook-atlas/scenarios/baseline/9.2.0/))
 answers it exactly - `test_skip` is skipped during setup, and its protocol goes
 setup (raised), makereport, logreport, teardown, makereport, logreport, with no
 `pytest_runtest_call` - but nobody could find that on the page, its author
