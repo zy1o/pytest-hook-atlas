@@ -6,6 +6,49 @@ Pointing this at your own project - the idea most of this list used to circle -
 is [hook-atlas](https://zy1o.github.io/hook-atlas/), and is done. What is left
 here is about the hosted site.
 
+## Make the run-test variants readable
+
+Raised from outside: someone on pytest#3261 asked how `pytest_runtest_makereport`
+behaves when setup fails and the call phase never runs. The baseline trace
+answers it exactly - `test_skip` is skipped during setup, and its protocol goes
+setup (raised), makereport, logreport, teardown, makereport, logreport, with no
+`pytest_runtest_call` - but nobody could find that on the page, its author
+included. The answer was dug out of the trace JSON and `_pytest/runner.py`.
+
+Why the page hides it:
+
+- **Only the most common path is drawn.** Every other variant is one line of
+  text under the diagram.
+- **That line is a set difference**, so it can only name hooks that appeared or
+  vanished. `makereport` runs in every variant, just fewer times, so the hook a
+  reader is most likely to ask about is the one it can never mention.
+- **It says what changed, not what happened.** The trace records that
+  `pytest_runtest_setup` raised; the page does not say so, and does not say that
+  this is *why* the call phase is absent.
+- **"skipped `pytest_runtest_call`"** means "did not call", and reads as
+  pytest's skipped outcome.
+- **The phase copy says "three reports per test"**, which is true only of a
+  test whose setup passed.
+
+In rising order of cost:
+
+1. **Reword the notes** in terms of the protocol: which phase raised, which
+   phase did not run, and how report counts changed. The wording is
+   `_variant_notes` in `build.py` and is pytest's to own, but `flow.Variant`
+   upstream carries only the added and missing sets, so counts and `raised` need
+   adding there first. No re-capture.
+2. **Draw every distinct variant**, as distributed scenarios already do for
+   workers. Renderer change upstream; check every other page is unmoved.
+3. **Name the tests in each variant.** Traces record no call arguments, so this
+   changes what a capture records: a schema bump and a re-capture of every
+   release. Do it in the same pass as the prologue hooks and caller capture
+   below, which force the same re-capture.
+
+The baseline has a skip in setup but no fixture that *errors*. From the source,
+an error takes the same path plus `pytest_exception_interact`, but that is read,
+not traced. A scenario covering it should be a new one: adding a test to
+baseline would invalidate every baseline trace.
+
 ## Capture the three hooks we attach too late to see
 
 Every hook pytest declares is observed on the site except `pytest_cmdline_parse`
